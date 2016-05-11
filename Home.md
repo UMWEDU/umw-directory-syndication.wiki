@@ -9,8 +9,9 @@ To begin with, you will need to be an authenticated WordPress user in order to u
 ### Matching Fields
 **Native WordPress Fields**
 
-* `post_title` => First Name Last Name (samaccountname)
+* `title` => First Name Last Name (samaccountname)
 * `ID` => A unique ID generated and used by WordPress (will not be present in Banner data, but will be necessary in order to update an existing employee)
+* `status` => This should always be set to `publish` and does not correspond to any Banner/Active Directory fields
 
 **Custom Meta Fields**
 
@@ -27,7 +28,7 @@ These are all of the standard fields that you will be able to update for employe
 ### Updating Basic Information
 To update any of the information listed above, you will need to make an authenticated `PUT` or `POST` request to the REST API. 
 
-In both situations described below, when updating an existing employee, you will need the employee's WordPress post ID, so you may need to retrieve the employee by different means (for instance, retrieve the employee by their username) in order to obtain the ID of that employee entry.
+In both situations described below, when updating an existing employee, you will **need the employee's WordPress post ID**, so you may need to retrieve the employee by different means (for instance, retrieve the employee by their username) in order to obtain the ID of that employee entry.
 
 **Updating Native WordPress Fields**
 
@@ -108,7 +109,7 @@ $url = 'http://umwwebmaster.staging.wpengine.com/directory/wp-json/wp/v2/posts/2
  * Set the authentication header
  */
 $headers = array(
-    'Authorization' => 'Basic ' . base64_encode( UMW_ALERTS_USER_NAME . ':' . UMW_ALERTS_USER_PWD ), 
+    'Authorization' => 'Basic ' . base64_encode( [username] . ':' . [password] ), 
 );
 
 /**
@@ -189,7 +190,117 @@ foreach ( $meta as $m ) {
 ```
 
 ### Adding a New Employee
-The URL structure to create a new employee entry is `/wp-json/wp/v2/employee'. For instance, to add a new employee to the directory, you would send a `PUT` or `POST` request to `http://umwwebmaster.staging.wpengine.com/directory/wp-json/wp/v2/employee`.
+The URL structure to create a new employee entry is `/wp-json/wp/v2/employee'. For instance, to add a new employee to the directory, you would send a `POST` request to `http://umwwebmaster.staging.wpengine.com/directory/wp-json/wp/v2/employee`.
+
+**Adding the Employee**
+
+The first step is to actually add the employee to the directory. You should send the `title` and `status` for the employee, and capture the request response. That request response will be an object that includes the new WordPress ID for the new employee.
+
+**Adding Employee Data**
+
+The next step is to add the custom meta data for the employee. Once you have inserted the employee and retrieved the ID for that new entry, you'll need to insert all of the meta data. Because this is a new entry, we know that there is no existing meta data in the database for this entry, so you can run `POST` requests for each meta field without needing to retrieve any existing data.
+
+Some sample code below shows the process of inserting a new employee and adding all of the appropriate meta data to that new employee on the staging server, using WordPress PHP.
+
+```php
+/**
+ * Define the base information that's needed to insert a new employee
+ */
+$body = array(
+	'title'  => 'New Employee (nemploye)',
+	'status' => 'publish',
+);
+
+/**
+ * Define the meta data that we want to add for the employee
+ */
+$meta = array(
+	(object)array(
+		'key'   => 'wpcf-username', 
+		'value' => 'nemploye',
+	), 
+	(object)array(
+		'key'   => 'wpcf-first-name', 
+		'value' => 'New', 
+	), 
+	(object)array(
+		'key'   => 'wpcf-last-name', 
+		'value' => 'Employee', 
+	), 
+	(object)array(
+		'key'   => 'wpcf-title', 
+		'value' => 'Fake Test Person', 
+	), 
+	(object)array(
+		'key'   => 'wpcf-email', 
+		'value' => 'nemploye@umw.edu', 
+	), 
+	(object)array(
+		'key'   => 'wpcf-phone', 
+		'value' => '(123) 456-7890', 
+	), 
+	(object)array(
+		'key'   => 'wpcf-office-room-number', 
+		'value' => 'Room 1408', 
+	), 
+);
+
+/**
+ * Define the base API URL for adding/updating meta data
+ */
+$url = 'http://umwwebmaster.staging.wpengine.com/directory/wp-json/wp/v2/employee';
+
+/**
+ * Set the authentication header
+ */
+$headers = array(
+    'Authorization' => 'Basic ' . base64_encode( [username] . ':' . [password] ), 
+);
+
+/**
+ * Set up our request arguments to insert the new employee
+ */
+$args = array( 
+    'method' => 'POST', 
+    'headers' => $headers, 
+    'body' => $body
+);
+
+/**
+ * Perform the initial insertion request
+ * This should create the new employee entry, and return that employee object
+ */
+$done = wp_safe_remote_post( $url, $args );
+
+/**
+ * Process the returned data and convert it back into PHP from JSON
+ */
+$new_employee = @json_decode( wp_remote_retrieve_body( $done ) );
+
+/**
+ * Loop through the meta data we want to add/modify so we can run an API
+ *		request for each field
+ */
+foreach ( $meta as $m ) {
+	/**
+	 * Set a temporary variable to hold the request URL
+	 * This variable will be modified below, which is why we're not 
+	 * 		just using the original $url variable
+	 */
+	$u = $url;
+	
+	/**
+	 * Add the meta key and new value to the API request via the URL
+	 */
+	$u = add_query_arg( array( 'key' => urlencode( $m->key ), 'value' => urlencode( $m->value ) ), $u );
+	
+	/**
+	 * Set up and run a POST request to insert the new meta data
+	 */
+	$args['method'] = 'POST';
+	$tmp = wp_safe_remote_post( $u, $args );
+}
+```
 
 ### Complex Relationships
 Each employee is matched up with their appropriate department(s) and building(s) through somewhat complex relationships. In order to update an employee's department or building, you will need to understand the underlying structure of those relationships.

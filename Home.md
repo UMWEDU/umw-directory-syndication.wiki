@@ -30,6 +30,7 @@ To update any of the information listed above, you will need to make an authenti
 In both situations described below, when updating an existing employee, you will need the employee's WordPress post ID, so you may need to retrieve the employee by different means (for instance, retrieve the employee by their username) in order to obtain the ID of that employee entry.
 
 **Updating Native WordPress Fields**
+
 The URL structure to update an existing employee is `/wp-json/wp/v2/employee/<id>`. For instance, to update the employee with a WordPress ID of `2162` on the staging version of the employee directory, you would send a `PUT` or `POST` request to `http://umwwebmaster.staging.wpengine.com/directory/wp-json/wp/v2/employee/2162`.
 
 This URL is only useful for updating the employee's display name (in the format of `[First Name] [Last Name] ([samaccountname])` e.g. `Curtiss Grymala (cgrymala)`).
@@ -64,9 +65,128 @@ The example above uses the following native PHP and WordPress functions:
 
 **Updating Custom Meta Fields**
 
-In order to update the "custom meta fields" mentioned above, you will need to use the URL structure of `/wp-json/wp/v2/posts/<id>/meta`. For instance, to update any of the meta information on the staging server for the employee with an ID of `2162`, you would use `http://umwwebmaster.staging.wpengine.com/directory/wp-json/wp/v2/posts/2162/meta`.
+In order to update the "custom meta fields" mentioned above, you will need to make a few requests. Since this employee will already have some custom meta information associated with it, you'll need to get the list of that information before you can update any of it.
 
-Again, your `PUT` or `POST` request should include the information you want to update.
+The first step you need to take is to retrieve all of the existing meta information. You can do that by sending a `GET` request to `/wp-json/wp/v2/posts/<id>/meta`. For instance, in order to retrieve all of the meta information associated with the employee with an ID of 2162 on the staging site, you would send a GET request to `http://umwwebmaster.staging.wpengine.com/directory/wp-json/wp/v2/posts/2162/meta`.
+
+The meta information is considered private by the API, so this GET request will need to be authenticated.
+
+Once you have retrieved all of the existing meta data, you'll need to run a separate request to add/update each individual field.
+
+For instance, in order to update the first name and last name of the employee with an ID of 2162, you will first need to run a query to retrieve all of that employee's existing meta data; then you will need to run a query to update the employee's first name, then you will need to run another query to update the employee's last name.
+
+If you are updating an existing field, you will need to run a `PUT` request. If you are adding a new field that doesn't already exist, you need to run a `POST` request.
+
+Following is some sample WordPress PHP code that would update that user's meta data.
+
+```php
+<?php
+/**
+ * Define the meta data that we want to add/update for the employee
+ */
+$meta = array(
+	(object)array(
+		'key'   => 'wpcf-username', 
+		'value' => 'cgrymala',
+	), 
+	(object)array(
+		'key'   => 'wpcf-first-name', 
+		'value' => 'Curtiss', 
+	), 
+	(object)array(
+		'key'   => 'wpcf-last-name', 
+		'value' => 'Grymala', 
+	), 
+);
+
+/**
+ * Define the base API URL for adding/updating meta data
+ */
+$url = 'http://umwwebmaster.staging.wpengine.com/directory/wp-json/wp/v2/posts/2162/meta';
+
+/**
+ * Set the authentication header
+ */
+$headers = array(
+    'Authorization' => 'Basic ' . base64_encode( UMW_ALERTS_USER_NAME . ':' . UMW_ALERTS_USER_PWD ), 
+);
+
+/**
+ * Set up our request arguments
+ * To begin with, we are querying for all of the meta data associated
+ * 		with this employee
+ */
+$args = array( 
+    'method' => 'GET', 
+    'headers' => $headers, 
+    'body' => ''
+);
+/**
+ * Request the data
+ */
+$done = wp_remote_request( $url, $args );
+/**
+ * Process the returned data and convert it back into PHP from JSON
+ */
+$existing_meta_data = @json_decode( wp_remote_retrieve_body( $done ) );
+
+/**
+ * Loop through the meta data we want to add/modify so we can run an API
+ *		request for each field
+ */
+foreach ( $meta as $m ) {
+	/**
+	 * Set a temporary variable to hold the request URL
+	 * This variable will be modified below, which is why we're not 
+	 * 		just using the original $url variable
+	 */
+	$u = $url;
+	
+	/**
+	 * We now loop through all of the meta data we retrieved from the 
+	 * 		existing post, so we can see if the meta data we're trying 
+	 * 		to manipulate already exists
+	 */
+	foreach ( $existing_meta_data as $o ) {
+		if ( $o->key != $m->key )
+			continue;
+		
+		/**
+		 * If the field we're trying to manipulate exists in the data 
+		 * 		we retrieved from the employee, we need to add the meta 
+		 * 		data ID to the API URL
+		 */
+		if ( $o->key == $m->key ) {
+			$u .= '/' . $o->id;
+			$m->id = $o->id;
+		}
+		
+		/**
+		 * Add the meta key and new value to the API request via the URL
+		 */
+		$u = add_query_arg( array( 'key' => urlencode( $m->key ), 'value' => urlencode( $m->value ) ), $u );
+		/**
+		 * If the meta field already exists for the employee, we need to run a 
+		 * 		PUT request
+		 * If it doesn't, we need to run a POST request
+		 */
+		if ( property_exists( $m, 'id' ) ) {
+			$u = add_query_arg( 'id', intval( $m->id ), $u );
+			$method = 'PUT';
+		} else {
+			$method = 'POST';
+		}
+				
+		if ( 'PUT' == $method ) {
+			$args['method'] = 'PUT';
+			$tmp = wp_remote_request( $u, $args );
+		} else {
+			$args['method'] = 'POST';
+			$tmp = wp_safe_remote_post( $u, $args );
+		}
+	}
+}
+```
 
 ### Adding a New Employee
 The URL structure to create a new employee entry is `/wp-json/wp/v2/employee'. For instance, to add a new employee to the directory, you would send a `PUT` or `POST` request to `http://umwwebmaster.staging.wpengine.com/directory/wp-json/wp/v2/employee`.

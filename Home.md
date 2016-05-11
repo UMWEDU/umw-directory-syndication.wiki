@@ -276,6 +276,32 @@ $done = wp_safe_remote_post( $url, $args );
  * Process the returned data and convert it back into PHP from JSON
  */
 $new_employee = @json_decode( wp_remote_retrieve_body( $done ) );
+if ( is_wp_error( $new_employee ) || ( ! is_object( $new_employee ) && ! is_array( $new_employee ) ) ) {
+	echo $new_employee->get_error_message();
+	die();
+}
+
+/**
+ * Make sure that the employee was inserted into WordPress properly, and 
+ * 		grab the ID of that new entry
+ * The employee should be an object, so we'll look for the id property of 
+ * 		that object; if it's an array instead, we'll try to get the id key
+ * 		of that array.
+ * If we can't get the ID of the employee, we need to bail out.
+ */
+if ( is_object( $new_employee ) && property_exists( $new_employee, 'id' ) ) {
+	$id = $new_employee->id;
+} else if ( is_array( $new_employee ) && array_key_exists( 'id', $new_employee ) ) {
+	$id = $new_employee['id'];
+} else {
+	echo 'Invalid post ID. The employee was not inserted into WordPress correctly.';
+	die();
+}
+
+/**
+ * Set a new URL to add the new meta data for the new employee
+ */
+$url = 'http://umwwebmaster.staging.wpengine.com/directory/wp-json/wp/v2/posts/' . $id . '/meta';
 
 /**
  * Loop through the meta data we want to add/modify so we can run an API

@@ -1,4 +1,8 @@
 # Syncing Employee Information Between Banner and WordPress
+For testing purposes, please always use the staging server. The address of the Directory site on the staging server is `http://umwwebmaster.staging.wpengine.com/directory/`.
+
+You should not use the production server until everything has been tested and approved.
+
 ## Retrieving Employee Information
 You can refer to the plugin's readme to figure out how to retrieve employee information. All of the employee information should be publicly available, so you do not need any type of authentication to retrieve it.
 

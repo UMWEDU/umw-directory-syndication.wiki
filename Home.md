@@ -95,7 +95,7 @@ The example above uses the following native PHP and WordPress functions:
 * [`json_decode()`](http://php.net/manual/en/function.json-decode.php) - decodes a JSON string into a native PHP string, array or object.
 
 ### Adding a New Employee
-The URL structure to create a new employee entry is `/wp-json/wp/v2/employee'. For instance, to add a new employee to the directory, you would send a `POST` request to `http://umwwebmaster.staging.wpengine.com/directory/wp-json/wp/v2/employee`. The process is essentially the same as the process outlined above for editing an employee, but you will not include the `ID` parameter in your request body. You should, at a minimum, include the `title`, `status` (always set to `publish`), `employee_username`, `employee_first-name` and `employee_last-name`.
+The URL structure to create a new employee entry is `/wp-json/wp/v2/employee`. For instance, to add a new employee to the directory, you would send a `POST` request to `http://umwwebmaster.staging.wpengine.com/directory/wp-json/wp/v2/employee`. The process is essentially the same as the process outlined above for editing an employee, but you will not include the `ID` parameter in your request body. You should, at a minimum, include the `title`, `status` (always set to `publish`), `employee_username`, `employee_first-name` and `employee_last-name`.
 
 ### Complex Relationships
 Each employee is matched up with their appropriate department(s) and building(s) through somewhat complex relationships. In order to update an employee's department or building, you will need to understand the underlying structure of those relationships.

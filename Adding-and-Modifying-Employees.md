@@ -88,4 +88,81 @@ The example above uses the following native PHP and WordPress functions:
 * [`json_decode()`](http://php.net/manual/en/function.json-decode.php) - decodes a JSON string into a native PHP string, array or object.
 
 ## Adding a New Employee
-The URL structure to create a new employee entry is `/wp-json/wp/v2/employee`. For instance, to add a new employee to the directory, you would send a `POST` request to `http://umwwebmaster.staging.wpengine.com/directory/wp-json/wp/v2/employee`. The process is essentially the same as the process outlined above for editing an employee, but you will not include the `ID` parameter in your request body. You should, at a minimum, include the `title`, `status` (always set to `publish`), `employee_username`, `employee_first-name` and `employee_last-name`.
+The URL structure to create a new employee entry is `/wp-json/wp/v2/employee`. For instance, to add a new employee to the directory, you would send a `POST` request to `http://umwwebmaster.staging.wpengine.com/directory/wp-json/wp/v2/employee`. 
+
+The process is essentially the same as the process outlined above for editing an employee, but you will not include the `ID` parameter in your request body. You should, at a minimum, include the `title`, `status` (always set to `publish`), `employee_username`, `employee_first-name` and `employee_last-name`.
+
+## Updating Individual Meta Values
+If you only need to update a single meta value, you can run a meta query against the API instead of editing the entire employee object. 
+
+To do so, you would first send a request to `/wp-json/wp/v2/posts/<post id>/meta` to retrieve a list of all of the meta data already associated with the employee. If you find the key for the value that you're trying to update within that list, you will need to get the meta ID for that item. If you do not find that key in the list, you can move forward with adding new meta data.
+
+Whether you are adding new meta data, or updating existing meta data, your request will need to include the following fields:
+
+1. `key` - the name of the field being updated
+1. `value` - the value being applied to that field
+
+### Editing Existing Meta Data
+Once you have the meta ID for the field you are trying to update, you will send a `PUT` request to `/wp-json/wp/v2/posts/<post id>/meta/<meta id>`, and the body should contain the fields mentioned above.
+
+### Adding New Meta Data
+If the meta field you're trying to manipulate does not already exist, you will need to send a `POST` request to `/wp-json/wp/v2/posts/<post id>/meta`, with the fields mentioned above in the body of the request.
+
+### Sample Code
+Following is some sample WordPress PHP code showing how we might check to see if specific meta data already exists for a specific employee on the staging server, and then decide how to proceed based on that result.
+
+```php
+<?php
+/**
+ * Set the authentication header
+ */
+$headers = array(
+    'Authorization' => 'Basic ' . base64_encode( [username] . ':' . [password] ), 
+);
+
+/**
+ * Set up an array to hold the information we want to add/modify
+ */
+$new_meta = array(
+	'key' => 'wpcf-last-name', 
+	'value' => urlencode( 'New Last Name' ), 
+);
+
+$post_id = 2162;
+/**
+ * Set the base URL
+ */
+$url = 'http://umwwebmaster.staging.wpengine.com/directory/wp-json/wp/v2/posts/' . $post_id . '/meta';
+
+$args = array(
+	'method'  => 'GET', 
+	'headers' => $headers, 
+	'body'    => '', 
+);
+
+/**
+ * First, retrieve all of the meta data associated with the employee
+ */
+$request = wp_safe_remote_get( $url, $args );
+$result = @json_decode( wp_remote_retrieve_body( $request ) );
+
+/**
+ * Loop through the meta data to see if our meta field exists or not
+ */
+foreach ( $result as $m ) {
+	if ( $m->key != $new_meta['key'] )
+		continue;
+
+	$url .= '/' . $m->id;
+	$new_meta['id'] = $m->id;
+	$args['method'] = 'PUT';
+}
+
+if ( ! array_key_exists( 'id', $new_meta ) ) {
+	$args['method'] = 'POST';
+}
+
+$url = add_query_arg( $new_meta, $url );
+$request = wp_remote_request( $url, $args );
+$result = @json_decode( wp_remote_retrieve_body( $request ) );
+```

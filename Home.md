@@ -32,7 +32,7 @@ To update any of the information listed above, you will need to make an authenti
 
 In both situations described below, when updating an existing employee, you will **need the employee's WordPress post ID**, so you may need to retrieve the employee by different means (for instance, retrieve the employee by their username) in order to obtain the ID of that employee entry.
 
-The URL structure to update an existing employee is `/wp-json/wp/v2/employee/<id>`. For instance, to update the employee with a WordPress ID of `2162` on the staging version of the employee directory, you would send a `PUT` or `POST` request to `http://umwwebmaster.staging.wpengine.com/directory/wp-json/wp/v2/employee/2162`.
+The URL structure to update an existing employee is `/wp-json/wp/v2/employee/<id>`. For instance, to update the employee with a WordPress ID of `1234` on the staging version of the employee directory, you would send a `PUT` or `POST` request to `http://umwwebmaster.staging.wpengine.com/directory/wp-json/wp/v2/employee/1234`.
 
 This URL is only useful for updating the employee's display name (in the format of `[First Name] [Last Name] ([samaccountname])` e.g. `Curtiss Grymala (cgrymala)`).
 
@@ -48,13 +48,13 @@ $url = 'http://umwwebmaster.staging.wpengine.com/directory/wp-json/wp/v2/employe
  */
 $body = array(
 	'ID'                  => 2162, 
-	'title'               => 'Foo Bar (foobar)', 
+	'title'               => 'New Employee (nemploye)', 
 	'status'              => 'publish', 
-	'employee_username'   => 'foobar', 
-	'employee_first-name' => 'Foo', 
-	'employee_last-name'  => 'Bar', 
+	'employee_username'   => 'nemploye', 
+	'employee_first-name' => 'New', 
+	'employee_last-name'  => 'Employee', 
 	'employee_title'      => 'API Tester', 
-	'employee_email'      => 'foobar@umw.edu', 
+	'employee_email'      => 'nemploye@umw.edu', 
 	'employee_phone'      => '(123) 456-7890', 
 	'employee_office-room-number' => 'Room 1408', 
 );

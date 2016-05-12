@@ -10,10 +10,13 @@ There are a handful of steps you'll need to take in order to associate a new emp
 
 1. Ensure you have the ID for the employee
 1. Retrieve the ID for the department
-1. Insert a new "office" (the intermediary post type)
-1. Retrieve the ID for that new "office"
-1. Insert a new meta field for `_wpcf_belongs_employee_id` for the "office" that uses the employee ID as the value
-1. Insert a new meta field for `_wpcf_belongs_department_id` for the "office" that uses the department ID as the value
+1. Insert a new "office" (the intermediary post type). Ensure that you send the following fields:
+    1. `title` - A semi-descriptive name for the link/relationship (for instance, employee name followed by department abbreviation)
+    1. `status` - Always set to `publish`
+    1. `office_department` - the ID of the department to which the employee should be associated
+    1. `office_employee` - the ID of the employee to which the department should be associated
+    1. `office_empdept-rel-last-name` - The employee's last name
+    1. `office_empdept-rel-first-name` - The employee's first name
 
 ## Get the Employee ID
 If you just inserted a new employee, you should have gotten the employee's WordPress ID as part of the response when you inserted that item.
@@ -59,7 +62,7 @@ Following is some sample WordPress PHP code to retrieve the department "Universi
 ```php
 <?php
 /**
- * We first need to retrieve the ID of the department to which the 
+ * We need to retrieve the ID of the department to which the 
  * 		employee should be associated
  */
 $url = 'http://umwwebmaster.staging.wpengine.com/directory/wp-json/swp_api/search?post_type=department&s=' . urlencode( 'University Relations and Communications' );
@@ -107,6 +110,57 @@ Again, the "office" is an intermediary post type that serves the sole purpose of
 
 To insert a new office, you'll need to follow a process similar to the process you followed to insert a new employee.
 
-The office will only need a `title` and a `status` of `publish`. The title does not need to be unique, as it is not used anywhere on the front-end. It's recommended that the title be semi-descriptive of the link between the employee and the department, in case there's data corruption somewhere.
-
 This time, though, you will use a URL structure of `/wp-json/wp/v2/office` to insert the new object.
+
+In addition, as a reminder, the fields that you should send with the request are as follows:
+
+1. `title` - A semi-descriptive name for the link/relationship (for instance, employee name followed by department abbreviation)
+1. `status` - Always set to `publish`
+1. `office_department` - the ID of the department to which the employee should be associated
+1. `office_employee` - the ID of the employee to which the department should be associated
+1. `office_empdept-rel-last-name` - The employee's last name
+1. `office_empdept-rel-first-name` - The employee's first name
+
+Some sample WordPress PHP code follows, which shows the process of inserting that new "office" object. In the sample below, the variable `$dept_id` represents the ID of the department that we retrieved above, and the variable `$empl_id` represents the ID of the employee that we retrieved above.
+
+```php
+<?php
+/**
+ * Set the authentication header
+ */
+$headers = array(
+    'Authorization' => 'Basic ' . base64_encode( [username] . ':' . [password] ), 
+);
+
+/**
+ * Define the base information that's needed to insert a new "office"
+ */
+$body = array(
+	'title'  => 'New Employee -- UREL',
+	'status' => 'publish', 
+	'office_employee' => $empl_id, 
+	'office_department' => $dept_id, 
+	'office_empdept-rel-last-name' => 'Employee', 
+	'office_empdept-rel-first-name' => 'New', 
+);
+
+/**
+ * Define the base API URL for adding/updating meta data
+ */
+$url = 'http://umwwebmaster.staging.wpengine.com/directory/wp-json/wp/v2/office';
+
+/**
+ * Set up our request arguments to insert the new employee
+ */
+$args = array( 
+    'method' => 'POST', 
+    'headers' => $headers, 
+    'body' => $body
+);
+
+/**
+ * Perform the initial insertion request
+ * This should create the new employee entry, and return that employee object
+ */
+$done = wp_safe_remote_post( $url, $args );
+```

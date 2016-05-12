@@ -16,7 +16,7 @@
 * `employee_username` => Banner Username/SAMAccountName
 * `employee_building` => The WordPress ID of the building in which this employee's main office is located
 
-These are all of the standard fields that you will be able to update for employees. Their department/building information is a bit more complex, and is outlined in other sections of this documentation.
+These are all of the standard fields that you will be able to update for employees. Their employee/department relationships are a bit more complex, and are outlined in other sections of this documentation.
 
 ## Updating Employee Information
 To update any of the information listed above, you will need to make an authenticated `PUT` or `POST` request to the REST API. 

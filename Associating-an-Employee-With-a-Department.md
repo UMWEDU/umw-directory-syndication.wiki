@@ -105,7 +105,20 @@ if ( is_array( $departments ) ) {
 
 Although the code above is using authentication, it is most likely not necessary when retrieving the department ID.
 
-## Insert a New "Office"
+## Employee/Department Relationships for Existing Employees
+If you are updating the department/employee relationship for an existing employee, it will most likely be necessary to identify any existing department/employee relationships for that employee first. You then have the option of editing the existing relationships (for instance, to change the department with which the employee is associated), or you can remove all existing relationships and insert new relationships altogether.
+
+In order to identify existing relationships, you'll need to run a query to find all of the existing "offices" associated with the employee. The recommended process for doing so is to use the SearchWP API to retrieve all "office" items where the meta field `_wpcf_belongs_employee_id` is equal to the WordPress ID for the employee.
+
+That URL structure would look like `/wp-json/swp_api/search?post_type=office&meta_query[key]=_wpcf_belongs_employee_id&meta_query[value]=<employee id>`
+
+Once you have the list of "office" items associated with the employee, you can choose what to do with them. 
+
+If you would like to edit them, you can send a `PUT` or `POST` request to `/wp-json/wp/v2/office/<office id>` with the updated information as the body of the request. 
+
+If you would like to remove the existing "office" items, so that you can start from scratch when adding new relationships, you can follow the instructions below explaining how to delete office items.
+
+## Inserting New Employee/Department Relationships
 Again, the "office" is an intermediary post type that serves the sole purpose of connecting the many-to-many relationship between departments and employees.
 
 To insert a new office, you'll need to follow a process similar to the process you followed to insert a new employee.
@@ -163,4 +176,56 @@ $args = array(
  * This should create the new employee entry, and return that employee object
  */
 $done = wp_safe_remote_post( $url, $args );
+```
+
+## Deleting Existing Offices
+The process of removing an existing item is fairly simple. In order to do so, you will need the WordPress ID of the item that needs to be removed.
+
+Once you have that ID, send a `DELETE` request to `/wp-json/wp/v2/office/<office id>?force=1`. 
+
+If you do not include the `force=1` query parameter, the item will simply be moved to the Trash within WordPress, and will not be permanently deleted.
+
+If you do include the `force=1` query parameter, the item will be permanently removed from the database, and cannot be restored. This is the recommended way of handling the removal of items through the API.
+
+Following is some WordPress PHP code that shows how to remove the office with an ID of 4731.
+
+```php
+$url = 'http://umwwebmaster.staging.wpengine.com/directory/wp-json/wp/v2/office/4731';
+
+/**
+ * Set the authentication header
+ */
+$headers = array(
+    'Authorization' => 'Basic ' . base64_encode( UMW_ALERTS_USER_NAME . ':' . UMW_ALERTS_USER_PWD ), 
+);
+
+/**
+ * Set up our request arguments.
+ * Most likely, the force=true item within the request body
+ * 		is unnecessary, but it's good to include it just in case
+ */
+$args = array(
+	'method' => 'DELETE', 
+	'headers' => $headers, 
+	'body' => http_build_query( array( 
+		'force' => true,
+	) )
+);
+
+/**
+ * Make sure to add the force=1 query parameter to the URL
+ * 		in order to skip the trash bin and permanently delete
+ * 		the item.
+ */
+$url = add_query_arg( 'force', true, $url );
+
+/**
+ * Perform the request
+ */
+$result = wp_remote_request( $url, $args );
+/**
+ * The result should be the original object, with a new property 
+ * 		of 'deleted' that has a value of true
+ */
+$done = @json_decode( wp_remote_retrieve_body( $result ) );
 ```

@@ -93,9 +93,11 @@ The URL structure to create a new employee entry is `/wp-json/wp/v2/employee`. F
 The process is essentially the same as the process outlined above for editing an employee, but you will not include the `ID` parameter in your request body. You should, at a minimum, include the `title`, `status` (always set to `publish`), `employee_username`, `employee_first-name` and `employee_last-name`.
 
 ## Updating Individual Meta Values
-If you only need to update a single meta value, you can run a meta query against the API instead of editing the entire employee object. 
+If you only need to update a single meta value, you *can* run a meta query against the API instead of editing the entire employee object. 
 
-To do so, you would first send a request to `/wp-json/wp/v2/posts/<post id>/meta` to retrieve a list of all of the meta data already associated with the employee. If you find the key for the value that you're trying to update within that list, you will need to get the meta ID for that item. If you do not find that key in the list, you can move forward with adding new meta data.
+If that is how you would prefer to update meta values, you would first send a request to `/wp-json/wp/v2/posts/<post id>/meta` to retrieve a list of all of the meta data already associated with the employee. If you find the key for the value that you're trying to update within that list, you will need to get the meta ID for that item. If you do not find that key in the list, you can move forward with adding new meta data.
+
+**Important** The names of the meta data fields are different when going this route than they are when sending a request to update/add an employee. At the bottom of this document, you will find a key showing how the post fields (mentioned at the top of this document) map to the actual meta field names (which would need to be used when running a `meta` query).
 
 Whether you are adding new meta data, or updating existing meta data, your request will need to include the following fields:
 
@@ -166,3 +168,15 @@ $url = add_query_arg( $new_meta, $url );
 $request = wp_remote_request( $url, $args );
 $result = @json_decode( wp_remote_retrieve_body( $request ) );
 ```
+
+### Post Fields Mapped to Meta Fields
+As mentioned above, if you plan to run a query to update or add a post (employee, building, department, office, etc.), you should use the field names on the left below. If you are planning to run a meta query, you should use the field names on the right.
+
+* `employee_first-name` <=> `wpcf-first-name`
+* `employee_last-name` <=> `wpcf-last-name`
+* `employee_title` <=> `wpcf-title`
+* `employee_email` <=> `wpcf-email`
+* `employee_phone` <=> `wpcf-phone`
+* `employee_office-room-number` <=> `wpcf-office-room-number`
+* `employee_username` <=> `wpcf-username`
+* `employee_building` <=> `_wpcf_belongs_building_id`

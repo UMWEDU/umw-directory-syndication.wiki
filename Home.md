@@ -16,7 +16,11 @@ The process for manipulating employee information can be broken down into three 
 ## Authenticating Yourself
 For most of the procedures you'll be performing, you will need to be an authenticated WordPress user. For testing purposes, we are currently using Basic Auth with a username/password created specifically for this sync process. You may request the username/password combination from the UMW Webmaster to work with this.
 
-To use Basic Auth, you will need to concatenate the username and the password, with a colon in between the two, then base64 encode that entire string. That base64 encoded string should be sent as an `Authorization` header with the request.
+To use Basic Auth, you will need to concatenate the username and the password, with a colon in between the two, then base64 encode that entire string. That base64 encoded string should be sent, prefixed with the word `Basic` as an `Authorization` header with the request. That would look something like:
+
+```
+Authorization: Basic [base64-encoded-string]
+```
 
 ## Complex Relationships
 Each employee is matched up with their appropriate department(s) and building(s) through somewhat complex relationships. In order to update an employee's department or building, you will need to understand the underlying structure of those relationships.

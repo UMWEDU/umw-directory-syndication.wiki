@@ -22,6 +22,8 @@ To use Basic Auth, you will need to concatenate the username and the password, w
 Authorization: Basic [base64-encoded-string]
 ```
 
+That base64-encoded string should be in the format of `username:password` (prior to base64-encoding it), with a colon between the username and the password. That entire `username:password` string should be base64-encoded as a single string.
+
 ## Complex Relationships
 Each employee is matched up with their appropriate department(s) and building(s) through somewhat complex relationships. In order to update an employee's department or building, you will need to understand the underlying structure of those relationships.
 
